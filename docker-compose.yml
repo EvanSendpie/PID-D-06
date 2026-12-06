@@ -1,0 +1,581 @@
+# ==============================================================================
+# PID-D-1B: Hospital Energy & Cold-Chain Monitoring
+# Docker Compose Stack (Storage, Brokers, Simulator, Bridge, & Warehouse)
+# ==============================================================================
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: hospital-mysql
+    restart: unless-stopped
+    mem_limit: ${MYSQL_MEM_LIMIT:-288m}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=128M
+      - --innodb-log-buffer-size=16M
+      - --max-connections=100
+      - --performance-schema=OFF
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-hospital_mysql_root_dev_pass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-hospital_master}
+      MYSQL_USER: ${MYSQL_USER:-hospital_master_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-hospital_master_dev_pass}
+      TZ: ${TZ:-Asia/Jakarta}
+    ports:
+      - "${MYSQL_HOST_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./src/sql/mysql/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./src/sql/mysql/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    networks:
+      - hospital-net
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysql -h 127.0.0.1 -u root -N -B -D \"$$MYSQL_DATABASE\" -e \"SELECT 1 FROM (SELECT COUNT(*) AS d FROM devices) x, (SELECT COUNT(*) AS t FROM device_thresholds) y WHERE x.d = 20 AND y.t = 8\" 2>/dev/null | grep -q 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  mongodb:
+    image: mongo:7.0
+    container_name: hospital-mongodb
+    restart: unless-stopped
+    mem_limit: ${MONGO_MEM_LIMIT:-288m}
+    command:
+      - mongod
+      - --wiredTigerCacheSizeGB
+      - "0.25"
+      - --bind_ip_all
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-hospital_mongo_admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-hospital_mongo_dev_pass}
+      MONGO_INITDB_DATABASE: ${MONGO_DATABASE:-hospital_raw}
+      MONGO_DATABASE: ${MONGO_DATABASE:-hospital_raw}
+      MONGO_RAW_COLLECTION: ${MONGO_RAW_COLLECTION:-telemetry_raw}
+      MONGO_MANIFEST_COLLECTION: ${MONGO_MANIFEST_COLLECTION:-dq_injection_manifest}
+      MONGO_RAW_RETENTION_DAYS: ${MONGO_RAW_RETENTION_DAYS:-14}
+      TZ: ${TZ:-Asia/Jakarta}
+    ports:
+      - "${MONGO_HOST_PORT:-27017}:27017"
+    volumes:
+      - mongo_data:/data/db
+      - ./src/mongo/init_mongo.js:/docker-entrypoint-initdb.d/01_init_mongo.js:ro
+    networks:
+      - hospital-net
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mongosh --quiet -u \"$$MONGO_INITDB_ROOT_USERNAME\" -p \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --eval 'const d=db.getSiblingDB(process.env.MONGO_DATABASE); const cols=d.getCollectionNames(); const idxs=d.getCollection(process.env.MONGO_RAW_COLLECTION).getIndexes(); const hasTtl=idxs.some(i=>i.name===\"idx_telemetry_raw_ingested_at_ttl\"&&i.expireAfterSeconds>0); const hasDevTs=idxs.some(i=>i.name===\"idx_telemetry_raw_device_timestamp\"); quit(db.adminCommand({ping:1}).ok&&cols.includes(process.env.MONGO_RAW_COLLECTION)&&cols.includes(process.env.MONGO_MANIFEST_COLLECTION)&&hasTtl&&hasDevTs?0:1)'",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: hospital-mosquitto
+    restart: unless-stopped
+    mem_limit: ${MOSQUITTO_MEM_LIMIT:-32m}
+    ports:
+      - "${MOSQUITTO_HOST_PORT:-1883}:1883"
+    volumes:
+      - ./src/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    networks:
+      - hospital-net
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_pub -h 127.0.0.1 -p 1883 -t healthcheck/ping -m ok || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  kafka:
+    image: apache/kafka:3.8.1
+    container_name: hospital-kafka
+    restart: unless-stopped
+    mem_limit: ${KAFKA_MEM_LIMIT:-480m}
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:${KAFKA_HOST_PORT:-9094}
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: ${KAFKA_TELEMETRY_PARTITIONS:-4}
+      KAFKA_LOG_RETENTION_HOURS: 24
+      CLUSTER_ID: ${KAFKA_CLUSTER_ID:-MkU3OEVBNTcwNTJENDM2Qk}
+      KAFKA_HEAP_OPTS: ${KAFKA_HEAP_OPTS:--Xms256m -Xmx320m}
+      TZ: ${TZ:-Asia/Jakarta}
+    ports:
+      - "${KAFKA_HOST_PORT:-9094}:9094"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    networks:
+      - hospital-net
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server 127.0.0.1:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 25s
+
+  kafka-init:
+    image: apache/kafka:3.8.1
+    container_name: hospital-kafka-init
+    restart: "no"
+    mem_limit: 256m
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_TELEMETRY_TOPIC: ${KAFKA_TELEMETRY_TOPIC:-hospital.telemetry.raw}
+      KAFKA_TELEMETRY_PARTITIONS: ${KAFKA_TELEMETRY_PARTITIONS:-4}
+      KAFKA_ALERTS_TOPIC: ${KAFKA_ALERTS_TOPIC:-hospital.alerts}
+      KAFKA_ALERTS_PARTITIONS: ${KAFKA_ALERTS_PARTITIONS:-1}
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -euo pipefail
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
+          --topic "$${KAFKA_TELEMETRY_TOPIC}" --partitions "$${KAFKA_TELEMETRY_PARTITIONS}" --replication-factor 1
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
+          --topic "$${KAFKA_ALERTS_TOPIC}" --partitions "$${KAFKA_ALERTS_PARTITIONS}" --replication-factor 1
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --describe --topic "$${KAFKA_TELEMETRY_TOPIC}"
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --describe --topic "$${KAFKA_ALERTS_TOPIC}"
+    networks:
+      - hospital-net
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: hospital-postgres
+    restart: unless-stopped
+    mem_limit: ${POSTGRES_MEM_LIMIT:-224m}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=100
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hospital_pg_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hospital_pg_admin_dev_pass}
+      POSTGRES_DB: postgres
+      AIRFLOW_DB_NAME: ${AIRFLOW_DB_NAME:-airflow}
+      AIRFLOW_DB_USER: ${AIRFLOW_DB_USER:-airflow_user}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:-airflow_dev_pass}
+      DW_DB_NAME: ${DW_DB_NAME:-hospital_dw}
+      DW_DB_USER: ${DW_DB_USER:-hospital_dw_user}
+      DW_DB_PASSWORD: ${DW_DB_PASSWORD:-hospital_dw_dev_pass}
+      TZ: ${TZ:-Asia/Jakarta}
+    ports:
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./src/sql/postgres/01_init_databases.sh:/docker-entrypoint-initdb.d/01_init_databases.sh:ro
+      - ./src/sql/postgres:/opt/hospital/sql/postgres:ro
+    networks:
+      - hospital-net
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$DW_DB_NAME\" >/dev/null 2>&1 && PGPASSWORD=\"$$DW_DB_PASSWORD\" psql -h 127.0.0.1 -U \"$$DW_DB_USER\" -d \"$$DW_DB_NAME\" -tAc \"SELECT 1 FROM information_schema.tables WHERE table_schema='serving' AND table_name='rt_active_alerts'\" 2>/dev/null | grep -q 1 && PGPASSWORD=\"$$DW_DB_PASSWORD\" psql -h 127.0.0.1 -U \"$$DW_DB_USER\" -d \"$$DW_DB_NAME\" -tAc \"SELECT 1 FROM information_schema.tables WHERE table_schema='dw' AND table_name='dq_quarantine'\" 2>/dev/null | grep -q 1 && PGPASSWORD=\"$$AIRFLOW_DB_PASSWORD\" psql -h 127.0.0.1 -U \"$$AIRFLOW_DB_USER\" -d \"$$AIRFLOW_DB_NAME\" -tAc \"SELECT 1\" 2>/dev/null | grep -q 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+
+  mqtt-kafka-bridge:
+    build:
+      context: .
+      dockerfile: Dockerfile.ingestion
+    container_name: hospital-mqtt-kafka-bridge
+    restart: unless-stopped
+    mem_limit: ${BRIDGE_MEM_LIMIT:-64m}
+    command: ["python", "-m", "src.bridge.mqtt_kafka_bridge"]
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+      MQTT_TOPIC_FILTER: ${MQTT_TOPIC_FILTER:-hospital/#}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TELEMETRY_TOPIC: ${KAFKA_TELEMETRY_TOPIC:-hospital.telemetry.raw}
+      TZ: ${TZ:-Asia/Jakarta}
+    networks:
+      - hospital-net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import pathlib, time; p = pathlib.Path('/tmp/healthy'); raise SystemExit(0 if p.exists() and time.time() - p.stat().st_mtime < 30 else 1)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  mongo-sink:
+    build:
+      context: .
+      dockerfile: Dockerfile.ingestion
+    container_name: hospital-mongo-sink
+    restart: unless-stopped
+    mem_limit: ${MONGO_SINK_MEM_LIMIT:-80m}
+    command: ["python", "-m", "src.mongo.raw_sink"]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      MONGO_HOST: mongodb
+      MONGO_PORT: 27017
+      MONGO_ROOT_USER: ${MONGO_ROOT_USER:-hospital_mongo_admin}
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-hospital_mongo_dev_pass}
+      MONGO_DATABASE: ${MONGO_DATABASE:-hospital_raw}
+      MONGO_RAW_COLLECTION: ${MONGO_RAW_COLLECTION:-telemetry_raw}
+      MONGO_SINK_BATCH_SIZE: ${MONGO_SINK_BATCH_SIZE:-100}
+      MONGO_SINK_FLUSH_INTERVAL_SEC: ${MONGO_SINK_FLUSH_INTERVAL_SEC:-1.0}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TELEMETRY_TOPIC: ${KAFKA_TELEMETRY_TOPIC:-hospital.telemetry.raw}
+      KAFKA_MONGO_SINK_GROUP_ID: ${KAFKA_MONGO_SINK_GROUP_ID:-hospital-mongo-raw-sink}
+      TZ: ${TZ:-Asia/Jakarta}
+    networks:
+      - hospital-net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import pathlib, time; p = pathlib.Path('/tmp/healthy'); raise SystemExit(0 if p.exists() and time.time() - p.stat().st_mtime < 30 else 1)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  simulator:
+    build:
+      context: .
+      dockerfile: Dockerfile.ingestion
+    container_name: hospital-simulator
+    restart: unless-stopped
+    mem_limit: ${SIMULATOR_MEM_LIMIT:-80m}
+    command: ["python", "-m", "src.simulator.main"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+      mqtt-kafka-bridge:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-hospital_master}
+      MYSQL_USER: ${MYSQL_USER:-hospital_master_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-hospital_master_dev_pass}
+      MONGO_HOST: mongodb
+      MONGO_PORT: 27017
+      MONGO_ROOT_USER: ${MONGO_ROOT_USER:-hospital_mongo_admin}
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-hospital_mongo_dev_pass}
+      MONGO_DATABASE: ${MONGO_DATABASE:-hospital_raw}
+      MONGO_MANIFEST_COLLECTION: ${MONGO_MANIFEST_COLLECTION:-dq_injection_manifest}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+      SIMULATOR_PREAGED_DEMO: ${SIMULATOR_PREAGED_DEMO:-false}
+      PREAGED_PHARM_AGE_SEC: ${PREAGED_PHARM_AGE_SEC:-270}
+      PREAGED_LAB_AGE_SEC: ${PREAGED_LAB_AGE_SEC:-1770}
+      MQTT_TOPIC_PREFIX: ${MQTT_TOPIC_PREFIX:-hospital}
+      SIMULATOR_INTERVAL_SEC: ${SIMULATOR_INTERVAL_SEC:-1.0}
+      SIMULATOR_MANIFEST_FLUSH_SEC: ${SIMULATOR_MANIFEST_FLUSH_SEC:-10.0}
+      SIMULATOR_SEED: ${SIMULATOR_SEED:-}
+      DQ_NULL_RATE: ${DQ_NULL_RATE:-0.015}
+      DQ_OUT_OF_RANGE_RATE: ${DQ_OUT_OF_RANGE_RATE:-0.015}
+      DQ_DUPLICATE_RATE: ${DQ_DUPLICATE_RATE:-0.015}
+      DQ_INCONSISTENT_FORMAT_RATE: ${DQ_INCONSISTENT_FORMAT_RATE:-0.015}
+      TZ: ${TZ:-Asia/Jakarta}
+    networks:
+      - hospital-net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import pathlib, time; p = pathlib.Path('/tmp/healthy'); raise SystemExit(0 if p.exists() and time.time() - p.stat().st_mtime < 30 else 1)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  spark-streaming:
+    build:
+      context: .
+      dockerfile: Dockerfile.spark
+    container_name: hospital-spark-streaming
+    restart: unless-stopped
+    mem_limit: ${SPARK_MEM_LIMIT:-960m}
+    command: ["python", "-m", "src.streaming.spark_job"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    ports:
+      - "${SPARK_UI_HOST_PORT:-4040}:4040"
+    environment:
+      SPARK_MASTER: local[2]
+      SPARK_UI_PORT: 4040
+      SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-480m}
+      SPARK_SHUFFLE_PARTITIONS: ${SPARK_SHUFFLE_PARTITIONS:-4}
+      SPARK_KAFKA_STARTING_OFFSETS: ${SPARK_KAFKA_STARTING_OFFSETS:-earliest}
+      SPARK_TRIGGER_INTERVAL: ${SPARK_TRIGGER_INTERVAL:-5 seconds}
+      SPARK_CHECKPOINT_DIR: /tmp/spark-checkpoints
+      SERVING_WINDOW_RETENTION_HOURS: ${SERVING_WINDOW_RETENTION_HOURS:-24}
+      SERVING_HOUSEKEEPING_INTERVAL_SEC: ${SERVING_HOUSEKEEPING_INTERVAL_SEC:-300}
+      MYSQL_THRESHOLD_REFRESH_SEC: ${MYSQL_THRESHOLD_REFRESH_SEC:-30}
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-hospital_master}
+      MYSQL_USER: ${MYSQL_USER:-hospital_master_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-hospital_master_dev_pass}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      DW_DB_NAME: ${DW_DB_NAME:-hospital_dw}
+      DW_DB_USER: ${DW_DB_USER:-hospital_dw_user}
+      DW_DB_PASSWORD: ${DW_DB_PASSWORD:-hospital_dw_dev_pass}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TELEMETRY_TOPIC: ${KAFKA_TELEMETRY_TOPIC:-hospital.telemetry.raw}
+      KAFKA_ALERTS_TOPIC: ${KAFKA_ALERTS_TOPIC:-hospital.alerts}
+      SERVING_ALERT_HISTORY_HOURS: ${SERVING_ALERT_HISTORY_HOURS:-24}
+      TZ: ${TZ:-Asia/Jakarta}
+    volumes:
+      - spark_checkpoints:/tmp/spark-checkpoints
+    networks:
+      - hospital-net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import pathlib, time; p = pathlib.Path('/tmp/healthy'); raise SystemExit(0 if p.exists() and time.time() - p.stat().st_mtime < 45 else 1)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 45s
+
+  init-backfill:
+    build:
+      context: .
+      dockerfile: Dockerfile.etl
+    container_name: hospital-init-backfill
+    restart: "no"
+    mem_limit: ${BACKFILL_MEM_LIMIT:-512m}
+    command: ["python", "-m", "src.etl.init_backfill"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-hospital_master}
+      MYSQL_USER: ${MYSQL_USER:-hospital_master_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-hospital_master_dev_pass}
+      MONGO_HOST: mongodb
+      MONGO_PORT: 27017
+      MONGO_ROOT_USER: ${MONGO_ROOT_USER:-hospital_mongo_admin}
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-hospital_mongo_dev_pass}
+      MONGO_DATABASE: ${MONGO_DATABASE:-hospital_raw}
+      MONGO_RAW_COLLECTION: ${MONGO_RAW_COLLECTION:-telemetry_raw}
+      MONGO_MANIFEST_COLLECTION: ${MONGO_MANIFEST_COLLECTION:-dq_injection_manifest}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      DW_DB_NAME: ${DW_DB_NAME:-hospital_dw}
+      DW_DB_USER: ${DW_DB_USER:-hospital_dw_user}
+      DW_DB_PASSWORD: ${DW_DB_PASSWORD:-hospital_dw_dev_pass}
+      BACKFILL_SEED: ${BACKFILL_SEED:-42}
+      BACKFILL_DAYS: ${BACKFILL_DAYS:-7}
+      BACKFILL_INTERVAL_SEC: ${BACKFILL_INTERVAL_SEC:-60}
+      DQ_NULL_RATE: ${DQ_NULL_RATE:-0.015}
+      DQ_OUT_OF_RANGE_RATE: ${DQ_OUT_OF_RANGE_RATE:-0.015}
+      DQ_DUPLICATE_RATE: ${DQ_DUPLICATE_RATE:-0.015}
+      DQ_INCONSISTENT_FORMAT_RATE: ${DQ_INCONSISTENT_FORMAT_RATE:-0.015}
+      TZ: ${TZ:-Asia/Jakarta}
+    networks:
+      - hospital-net
+
+  airflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    container_name: hospital-airflow
+    restart: unless-stopped
+    mem_limit: ${AIRFLOW_MEM_LIMIT:-768m}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      init-backfill:
+        condition: service_completed_successfully
+    ports:
+      - "${AIRFLOW_HOST_PORT:-8080}:8080"
+    environment:
+      AIRFLOW_HOME: /opt/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__DAGS_FOLDER: /app/src/airflow/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
+      AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "1"
+      AIRFLOW__CORE__PARALLELISM: "2"
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: UTC
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER:-airflow_user}:${AIRFLOW_DB_PASSWORD:-airflow_dev_pass}@postgres:5432/${AIRFLOW_DB_NAME:-airflow}
+      AIRFLOW__DATABASE__SQL_ALCHEMY_POOL_SIZE: "3"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_MAX_OVERFLOW: "2"
+      AIRFLOW__WEBSERVER__WORKERS: "1"
+      AIRFLOW__WEBSERVER__WORKER_REFRESH_INTERVAL: "0"
+      AIRFLOW__WEBSERVER__WORKER_REFRESH_BATCH_SIZE: "0"
+      AIRFLOW__WEBSERVER__WEB_SERVER_MASTER_TIMEOUT: "300"
+      AIRFLOW__WEBSERVER__WEB_SERVER_WORKER_TIMEOUT: "300"
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "False"
+      MALLOC_ARENA_MAX: "2"
+      AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_WEBSERVER_SECRET_KEY:-hospital_airflow_webserver_dev_secret}
+      AIRFLOW__WEBSERVER__DEFAULT_UI_TIMEZONE: ${TZ:-Asia/Jakarta}
+      AIRFLOW__SCHEDULER__PARSING_PROCESSES: "1"
+      AIRFLOW__SCHEDULER__MIN_FILE_PROCESS_INTERVAL: "30"
+      AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: "60"
+      AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session
+      AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:-admin}
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-hospital_airflow_dev_pass}
+      AIRFLOW_ADMIN_EMAIL: ${AIRFLOW_ADMIN_EMAIL:-admin@hospital.local}
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-hospital_master}
+      MYSQL_USER: ${MYSQL_USER:-hospital_master_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-hospital_master_dev_pass}
+      MONGO_HOST: mongodb
+      MONGO_PORT: 27017
+      MONGO_ROOT_USER: ${MONGO_ROOT_USER:-hospital_mongo_admin}
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-hospital_mongo_dev_pass}
+      MONGO_DATABASE: ${MONGO_DATABASE:-hospital_raw}
+      MONGO_RAW_COLLECTION: ${MONGO_RAW_COLLECTION:-telemetry_raw}
+      MONGO_MANIFEST_COLLECTION: ${MONGO_MANIFEST_COLLECTION:-dq_injection_manifest}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      DW_DB_NAME: ${DW_DB_NAME:-hospital_dw}
+      DW_DB_USER: ${DW_DB_USER:-hospital_dw_user}
+      DW_DB_PASSWORD: ${DW_DB_PASSWORD:-hospital_dw_dev_pass}
+      SIMULATOR_INTERVAL_SEC: ${SIMULATOR_INTERVAL_SEC:-1.0}
+      ETL_STAGING_DIR: /tmp/hospital_etl_staging
+      TZ: ${TZ:-Asia/Jakarta}
+    volumes:
+      - airflow_logs:/opt/airflow/logs
+      - ./src/airflow/dags:/app/src/airflow/dags:ro
+      - ./src/etl:/app/src/etl:ro
+    networks:
+      - hospital-net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import json, urllib.request; d = json.loads(urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5).read()); raise SystemExit(0 if d.get('metadatabase', {}).get('status') == 'healthy' and d.get('scheduler', {}).get('status') == 'healthy' else 1)",
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  grafana:
+    image: grafana/grafana-oss:11.4.0
+    container_name: hospital-grafana
+    restart: unless-stopped
+    mem_limit: ${GRAFANA_MEM_LIMIT:-144m}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${GRAFANA_HOST_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-hospital_grafana_dev_pass}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: ${GRAFANA_ANONYMOUS_ENABLED:-true}
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DATE_TIMEZONE: ${TZ:-Asia/Jakarta}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/01_realtime_operations.json
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      DW_DB_NAME: ${DW_DB_NAME:-hospital_dw}
+      DW_DB_USER: ${DW_DB_USER:-hospital_dw_user}
+      DW_DB_PASSWORD: ${DW_DB_PASSWORD:-hospital_dw_dev_pass}
+      TZ: ${TZ:-Asia/Jakarta}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./src/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./src/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./src/grafana/dashboards:/etc/grafana/dashboards:ro
+    networks:
+      - hospital-net
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 25s
+
+networks:
+  hospital-net:
+    name: ${DOCKER_NETWORK_NAME:-hospital-net}
+    driver: bridge
+
+volumes:
+  mysql_data:
+  mongo_data:
+  kafka_data:
+  postgres_data:
+  spark_checkpoints:
+  airflow_logs:
+  grafana_data:
