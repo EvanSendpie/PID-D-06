@@ -1,0 +1,60 @@
+# Local environment overrides & personal credentials (use .env.example instead)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+docker-compose.override.yml
+
+# Python artifacts, caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+venv/
+.venv/
+env/
+
+# Local database volumes, dumps, Spark/Airflow runtime & logs
+data/
+volumes/
+mysql_data/
+mongo_data/
+postgres_data/
+kafka_data/
+spark-checkpoints/
+spark-warehouse/
+metastore_db/
+derby.log
+airflow.cfg
+unittests.cfg
+*.db
+*.sqlite
+*.sqlite3
+*.log
+logs/
+
+# Local agent scratchpad, internal docs & non-submission files
+.scratch/
+AGENTS.md
+GLOSSARY.md
+instruksi.md
+docs/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
