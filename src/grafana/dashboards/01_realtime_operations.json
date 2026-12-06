@@ -1,0 +1,871 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "PID-D-1B Real-Time Hospital Energy & Cold-Chain Operations Dashboard reading PostgreSQL `serving` schema with 5s auto-refresh.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 1,
+      "panels": [],
+      "title": "Real-Time Fleet & Alert KPIs",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Total active devices reporting to serving.rt_device_latest (expected 20: 8 CriticalRoom, 8 MedicineFridge, 4 UpsUnit).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 1 },
+              { "color": "green", "value": 20 }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 1 },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::int AS active_devices\nFROM serving.rt_device_latest;",
+          "refId": "A"
+        }
+      ],
+      "title": "Active Devices",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Distinct devices currently experiencing an open OperationalAlert (ACTIVE or ESCALATED).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1 },
+              { "color": "red", "value": 3 }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 1 },
+      "id": 3,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(DISTINCT device_id)::int AS devices_in_alert\nFROM serving.rt_active_alerts\nWHERE status IN ('ACTIVE', 'ESCALATED');",
+          "refId": "A"
+        }
+      ],
+      "title": "Devices in Alert",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Open OperationalAlert count with WARNING severity.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1 }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 1 },
+      "id": 4,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::int AS warning_alerts\nFROM serving.rt_active_alerts\nWHERE status IN ('ACTIVE', 'ESCALATED')\n  AND severity = 'WARNING';",
+          "refId": "A"
+        }
+      ],
+      "title": "Active WARNING Alerts",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Open OperationalAlert count with CRITICAL severity.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 1 },
+      "id": 5,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::int AS critical_alerts\nFROM serving.rt_active_alerts\nWHERE status IN ('ACTIVE', 'ESCALATED')\n  AND severity = 'CRITICAL';",
+          "refId": "A"
+        }
+      ],
+      "title": "Active CRITICAL Alerts",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "id": 6,
+      "panels": [],
+      "title": "Active OperationalAlert Table (Deduplicated)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Deduplicated active/escalated OperationalAlert rows across MedicineFridge, CriticalRoom, and UpsUnit with running duration and ExcursionCause.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": { "type": "auto" },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "severity" },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": { "mode": "basic", "type": "color-background" }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "CRITICAL": { "color": "red", "index": 0 },
+                      "WARNING": { "color": "orange", "index": 1 }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "status" },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": { "mode": "basic", "type": "color-background" }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "ESCALATED": { "color": "dark-red", "index": 0 },
+                      "ACTIVE": { "color": "semi-dark-orange", "index": 1 }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "duration_sec" },
+            "properties": [
+              { "id": "unit", "value": "dtdurations" },
+              { "id": "displayName", "value": "Running Duration" }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "excursion_cause" },
+            "properties": [
+              { "id": "displayName", "value": "ExcursionCause" }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 6 },
+      "id": 7,
+      "options": {
+        "cellHeight": "sm",
+        "footer": { "countRows": false, "fields": "", "reducer": ["sum"], "show": false },
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  device_id,\n  device_name,\n  device_type,\n  zone_id,\n  location_id,\n  location_name,\n  alert_code,\n  severity,\n  status,\n  duration_sec,\n  COALESCE(excursion_cause, '-') AS excursion_cause,\n  ROUND(current_value::numeric, 2) AS current_value,\n  ROUND(threshold_value::numeric, 2) AS threshold_value,\n  started_at,\n  last_seen_at,\n  message\nFROM serving.rt_active_alerts\nWHERE status IN ('ACTIVE', 'ESCALATED')\nORDER BY\n  CASE severity WHEN 'CRITICAL' THEN 0 ELSE 1 END,\n  duration_sec DESC,\n  started_at ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "Active OperationalAlert",
+      "type": "table"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 14 },
+      "id": 8,
+      "panels": [],
+      "title": "MedicineFridge Cold-Chain Trends (Target: 2.0 - 8.0 C)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "1-minute tumbling window average temperature per MedicineFridge Location with 2.0 C and 8.0 C cold-chain threshold lines.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "Temperature (C)",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 2 },
+              { "color": "red", "value": 8.01 }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 15 },
+      "id": 9,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "min", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  window_start AS \"time\",\n  zone_id || ' / ' || location_id AS \"metric\",\n  avg_temp_c AS \"value\"\nFROM serving.rt_window_1m\nWHERE device_type = 'medicine_fridge'\n  AND $__timeFilter(window_start)\nORDER BY 1 ASC, 2 ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "MedicineFridge Temperature (1m Window)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "15-minute tumbling window average temperature per MedicineFridge Location with 2.0 C and 8.0 C cold-chain threshold lines.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "Temperature (C)",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "always",
+            "spanNulls": false,
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 2 },
+              { "color": "red", "value": 8.01 }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 15 },
+      "id": 10,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "min", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  window_start AS \"time\",\n  zone_id || ' / ' || location_id AS \"metric\",\n  avg_temp_c AS \"value\"\nFROM serving.rt_window_15m\nWHERE device_type = 'medicine_fridge'\n  AND $__timeFilter(window_start)\nORDER BY 1 ASC, 2 ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "MedicineFridge Temperature (15m Window)",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 23 },
+      "id": 11,
+      "panels": [],
+      "title": "CriticalRoom Environmental Trends (20 - 24 C & Positive Pressure >= 2.5 Pa)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "1-minute tumbling window average temperature per CriticalRoom Location with 20 C and 24 C bounds.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "Temperature (C)",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "orange", "value": null },
+              { "color": "green", "value": 20 },
+              { "color": "orange", "value": 24.01 }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "id": 12,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "min", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  window_start AS \"time\",\n  zone_id || ' / ' || location_id AS \"metric\",\n  avg_temp_c AS \"value\"\nFROM serving.rt_window_1m\nWHERE device_type = 'critical_room'\n  AND $__timeFilter(window_start)\nORDER BY 1 ASC, 2 ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "CriticalRoom Temperature (1m Window)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "15-minute tumbling window average temperature per CriticalRoom Location with 20 C and 24 C bounds.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "Temperature (C)",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "always",
+            "spanNulls": false,
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "orange", "value": null },
+              { "color": "green", "value": 20 },
+              { "color": "orange", "value": 24.01 }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "id": 13,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "min", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  window_start AS \"time\",\n  zone_id || ' / ' || location_id AS \"metric\",\n  avg_temp_c AS \"value\"\nFROM serving.rt_window_15m\nWHERE device_type = 'critical_room'\n  AND $__timeFilter(window_start)\nORDER BY 1 ASC, 2 ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "CriticalRoom Temperature (15m Window)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "1-minute tumbling window average positive pressure (Pa) per CriticalRoom Location with 0 Pa (CRITICAL) and 2.5 Pa (WARNING) threshold lines.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": true,
+            "axisLabel": "Pressure (Pa)",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 0.01 },
+              { "color": "green", "value": 2.5 }
+            ]
+          },
+          "unit": "pressurepa"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 32 },
+      "id": 14,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "min"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "asc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  window_start AS \"time\",\n  zone_id || ' / ' || location_id AS \"metric\",\n  avg_pressure_pa AS \"value\"\nFROM serving.rt_window_1m\nWHERE device_type = 'critical_room'\n  AND $__timeFilter(window_start)\nORDER BY 1 ASC, 2 ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "CriticalRoom Positive Pressure (1m Window)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "15-minute tumbling window average positive pressure (Pa) per CriticalRoom Location with 0 Pa (CRITICAL) and 2.5 Pa (WARNING) threshold lines.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": true,
+            "axisLabel": "Pressure (Pa)",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "always",
+            "spanNulls": false,
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 0.01 },
+              { "color": "green", "value": 2.5 }
+            ]
+          },
+          "unit": "pressurepa"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 32 },
+      "id": 15,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "min"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "asc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  window_start AS \"time\",\n  zone_id || ' / ' || location_id AS \"metric\",\n  avg_pressure_pa AS \"value\"\nFROM serving.rt_window_15m\nWHERE device_type = 'critical_room'\n  AND $__timeFilter(window_start)\nORDER BY 1 ASC, 2 ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "CriticalRoom Positive Pressure (15m Window)",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 40 },
+      "id": 16,
+      "panels": [],
+      "title": "UpsUnit Power Load & Battery Trends",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "1-minute tumbling window average electrical load (%) per UpsUnit Location with 80% (WARNING) and 95% (CRITICAL) threshold lines.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "Load (%)",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "mappings": [],
+          "min": 0,
+          "softMax": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 80 },
+              { "color": "red", "value": 95 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 41 },
+      "id": 17,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  window_start AS \"time\",\n  zone_id || ' / ' || location_id AS \"metric\",\n  avg_load_pct AS \"value\"\nFROM serving.rt_window_1m\nWHERE device_type = 'ups_unit'\n  AND $__timeFilter(window_start)\nORDER BY 1 ASC, 2 ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "UpsUnit Load % (1m Window)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "15-minute tumbling window average electrical load (%) per UpsUnit Location with 80% (WARNING) and 95% (CRITICAL) threshold lines.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "Load (%)",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "always",
+            "spanNulls": false,
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "mappings": [],
+          "min": 0,
+          "softMax": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 80 },
+              { "color": "red", "value": 95 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 41 },
+      "id": 18,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  window_start AS \"time\",\n  zone_id || ' / ' || location_id AS \"metric\",\n  avg_load_pct AS \"value\"\nFROM serving.rt_window_15m\nWHERE device_type = 'ups_unit'\n  AND $__timeFilter(window_start)\nORDER BY 1 ASC, 2 ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "UpsUnit Load % (15m Window)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "1-minute tumbling window average battery charge (%) per UpsUnit Location with 20% minimum threshold line.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "Battery (%)",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 20 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 49 },
+      "id": 19,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "min"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "asc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  window_start AS \"time\",\n  zone_id || ' / ' || location_id AS \"metric\",\n  avg_battery_pct AS \"value\"\nFROM serving.rt_window_1m\nWHERE device_type = 'ups_unit'\n  AND $__timeFilter(window_start)\nORDER BY 1 ASC, 2 ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "UpsUnit Battery % (1m Window)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "15-minute tumbling window average battery charge (%) per UpsUnit Location with 20% minimum threshold line.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "Battery (%)",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "always",
+            "spanNulls": false,
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 20 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 49 },
+      "id": 20,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "min"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "asc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  window_start AS \"time\",\n  zone_id || ' / ' || location_id AS \"metric\",\n  avg_battery_pct AS \"value\"\nFROM serving.rt_window_15m\nWHERE device_type = 'ups_unit'\n  AND $__timeFilter(window_start)\nORDER BY 1 ASC, 2 ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "UpsUnit Battery % (15m Window)",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["pid-d-1b", "hospital", "real-time", "cold-chain"],
+  "templating": { "list": [] },
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": {},
+  "timezone": "Asia/Jakarta",
+  "title": "01 - Real-Time Operations & Cold-Chain",
+  "uid": "pid-d-1b-realtime",
+  "version": 1,
+  "weekStart": ""
+}

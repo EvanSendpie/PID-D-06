@@ -1,0 +1,14 @@
+apiVersion: 1
+
+providers:
+  - name: "PID-D-1B Hospital"
+    orgId: 1
+    folder: "PID-D-1B Hospital"
+    folderUid: "pid-d-1b-hospital"
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/dashboards
+      foldersFromFilesStructure: false

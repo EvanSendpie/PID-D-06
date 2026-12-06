@@ -1,0 +1,1172 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "PID-D-1B 7-Day Historical Analytics, Cold-Chain ComplianceRate, Violation Patterns & Data Quality Audit Dashboard reading PostgreSQL `dw` Star Schema.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 1,
+      "panels": [],
+      "title": "7-Day Fleet Compliance, Violations & Data Quality KPIs",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Mean daily ComplianceRate (%) across all 8 MedicineFridge units over the latest 7 WIB days.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 2,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 95 },
+              { "color": "green", "value": 99 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ROUND(COALESCE(AVG(compliance_rate_pct), 0), 2)::float8 AS avg_compliance_pct\nFROM dw.v_cold_chain_compliance_7d;",
+          "refId": "A"
+        }
+      ],
+      "title": "7-Day Avg ComplianceRate",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Total ColdChainExcursion events across all 8 MedicineFridge units over the latest 7 WIB days.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1 }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
+      "id": 3,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(SUM(excursion_count), 0)::bigint AS total_excursions\nFROM dw.v_cold_chain_compliance_7d;",
+          "refId": "A"
+        }
+      ],
+      "title": "7-Day ColdChainExcursion",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Total OperationalAlert events recorded in dw.fact_alert over the latest 7 WIB days.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "blue", "value": null },
+              { "color": "orange", "value": 1 }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
+      "id": 4,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH anchor AS (\n  SELECT COALESCE(MAX(date_wib), (NOW() AT TIME ZONE 'Asia/Jakarta')::date) AS max_date_wib\n  FROM dw.dim_time\n)\nSELECT COUNT(*)::bigint AS total_alerts\nFROM dw.fact_alert fa\nCROSS JOIN anchor a\nWHERE fa.date_wib >= a.max_date_wib - INTERVAL '6 days';",
+          "refId": "A"
+        }
+      ],
+      "title": "7-Day OperationalAlert",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Overall Data Quality detection rate (%) comparing total caught vs total injected across all 4 DataQualityAnomaly types.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 2,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 95 },
+              { "color": "green", "value": 99.9 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 1 },
+      "id": 5,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  ROUND(\n    CASE\n      WHEN COALESCE(SUM(total_injected), 0) > 0\n      THEN (SUM(total_caught)::numeric / SUM(total_injected)) * 100.0\n      ELSE 0.0\n    END,\n    2\n  )::float8 AS dq_detection_rate_pct\nFROM dw.v_dq_reconciliation_7d;",
+          "refId": "A"
+        }
+      ],
+      "title": "7-Day DQ Detection Rate",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Total QuarantinedReading records rejected by DQ validation (null_value + out_of_range) over the latest 7 WIB days.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "purple", "value": null }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 1 },
+      "id": 6,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(SUM(total_quarantined), 0)::bigint AS total_quarantined\nFROM dw.v_dq_reconciliation_7d;",
+          "refId": "A"
+        }
+      ],
+      "title": "7-Day QuarantinedReading",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Distinct hourly raw TelemetryReading count processed from MongoDB over the latest 7 WIB days.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "semi-dark-blue", "value": null }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 1 },
+      "id": 7,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH anchor AS (\n  SELECT COALESCE(MAX(date_wib), (NOW() AT TIME ZONE 'Asia/Jakarta')::date) AS max_date_wib\n  FROM dw.dim_time\n),\nhourly_raw AS (\n  SELECT DISTINCT fdr.time_key, fdr.total_raw_readings\n  FROM dw.fact_dq_report fdr\n  JOIN dw.dim_time t ON t.time_key = fdr.time_key\n  CROSS JOIN anchor a\n  WHERE t.date_wib >= a.max_date_wib - INTERVAL '6 days'\n)\nSELECT COALESCE(SUM(total_raw_readings), 0)::bigint AS total_raw_readings\nFROM hourly_raw;",
+          "refId": "A"
+        }
+      ],
+      "title": "7-Day Raw TelemetryReading",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "id": 8,
+      "panels": [],
+      "title": "MedicineFridge Cold-Chain ComplianceRate & ColdChainExcursion (7 Days)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Daily ComplianceRate (%) per MedicineFridge over the latest 7 WIB days (midnight-crossing excursions split proportionally).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "ComplianceRate (%)",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "always",
+            "spanNulls": false,
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "decimals": 2,
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 95 },
+              { "color": "green", "value": 99 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "id": 9,
+      "options": {
+        "legend": { "calcs": ["min", "mean", "lastNotNull"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "asc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  (date_wib::timestamp AT TIME ZONE 'Asia/Jakarta') AS \"time\",\n  device_id || ' (' || zone_id || ')' AS \"metric\",\n  compliance_rate_pct::float8 AS \"value\"\nFROM dw.v_cold_chain_compliance_7d\nORDER BY date_wib ASC, device_id ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "Daily ComplianceRate (%) by MedicineFridge (7 Days)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Daily ColdChainExcursion count per MedicineFridge over the latest 7 WIB days.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "ColdChainExcursion Count",
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": { "group": "A", "mode": "normal" },
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "id": 10,
+      "options": {
+        "legend": { "calcs": ["sum", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  (date_wib::timestamp AT TIME ZONE 'Asia/Jakarta') AS \"time\",\n  device_id || ' (' || zone_id || ')' AS \"metric\",\n  excursion_count::float8 AS \"value\"\nFROM dw.v_cold_chain_compliance_7d\nORDER BY date_wib ASC, device_id ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "Daily ColdChainExcursion Count by MedicineFridge (7 Days)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "7-day aggregate ComplianceRate (%) and ColdChainExcursion severity breakdown for each of the 8 MedicineFridge devices.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "avg_7d_compliance_pct" },
+            "properties": [
+              { "id": "displayName", "value": "Avg ComplianceRate (%)" },
+              { "id": "unit", "value": "percent" },
+              { "id": "decimals", "value": 2 },
+              { "id": "custom.cellOptions", "value": { "mode": "basic", "type": "color-background" } },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    { "color": "red", "value": null },
+                    { "color": "orange", "value": 95 },
+                    { "color": "green", "value": 99 }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "min_daily_compliance_pct" },
+            "properties": [
+              { "id": "displayName", "value": "Min Daily Compliance (%)" },
+              { "id": "unit", "value": "percent" },
+              { "id": "decimals", "value": 2 }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 14 },
+      "id": 11,
+      "options": {
+        "cellHeight": "sm",
+        "footer": { "countRows": false, "fields": "", "reducer": ["sum"], "show": false },
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  device_id,\n  device_name,\n  zone_id,\n  location_name,\n  ROUND(AVG(compliance_rate_pct), 2)::float8 AS avg_7d_compliance_pct,\n  MIN(compliance_rate_pct)::float8 AS min_daily_compliance_pct,\n  SUM(excursion_count)::bigint AS total_excursions,\n  SUM(minor_count)::bigint AS minor_count,\n  SUM(warning_count)::bigint AS warning_count,\n  SUM(critical_count)::bigint AS critical_count,\n  ROUND((SUM(excursion_sec) / 60.0)::numeric, 2)::float8 AS total_excursion_min\nFROM dw.v_cold_chain_compliance_7d\nGROUP BY device_id, device_name, zone_id, location_name\nORDER BY avg_7d_compliance_pct ASC, total_excursions DESC, device_id ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "MedicineFridge 7-Day ComplianceRate & Excursion Summary",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Day-by-day WIB ComplianceRate (%) and ColdChainExcursion breakdown (severity & ExcursionCause) per MedicineFridge.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "compliance_rate_pct" },
+            "properties": [
+              { "id": "displayName", "value": "ComplianceRate (%)" },
+              { "id": "unit", "value": "percent" },
+              { "id": "decimals", "value": 2 },
+              { "id": "custom.cellOptions", "value": { "mode": "basic", "type": "color-background" } },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    { "color": "red", "value": null },
+                    { "color": "orange", "value": 95 },
+                    { "color": "green", "value": 99 }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 14 },
+      "id": 12,
+      "options": {
+        "cellHeight": "sm",
+        "footer": { "countRows": false, "fields": "", "reducer": ["sum"], "show": false },
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  date_wib::text AS date_wib,\n  device_id,\n  zone_id,\n  compliance_rate_pct::float8 AS compliance_rate_pct,\n  excursion_count::int AS excursion_count,\n  minor_count::int AS minor_count,\n  warning_count::int AS warning_count,\n  critical_count::int AS critical_count,\n  ups_power_event_count::int AS ups_power_event_count,\n  door_left_open_count::int AS door_left_open_count,\n  cooling_drift_count::int AS cooling_drift_count,\n  ROUND((excursion_sec / 60.0)::numeric, 2)::float8 AS excursion_min\nFROM dw.v_cold_chain_compliance_7d\nORDER BY date_wib DESC, compliance_rate_pct ASC, device_id ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "Daily MedicineFridge ComplianceRate & ColdChainExcursion Breakdown",
+      "type": "table"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 22 },
+      "id": 13,
+      "panels": [],
+      "title": "7-Day Violation Analytics (Location, Hour WIB, HospitalZone, HospitalShift & UpsUnit)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Top 10 most frequently violating Locations over the latest 7 WIB days stacked by CRITICAL and WARNING severity.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 85, "gradientMode": "none", "lineWidth": 1 },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] },
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "critical_alerts" },
+            "properties": [
+              { "id": "displayName", "value": "CRITICAL" },
+              { "id": "color", "value": { "fixedColor": "red", "mode": "fixed" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "warning_alerts" },
+            "properties": [
+              { "id": "displayName", "value": "WARNING" },
+              { "id": "color", "value": { "fixedColor": "orange", "mode": "fixed" } }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 23 },
+      "id": 14,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.7,
+        "groupWidth": 0.7,
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "stacking": "normal",
+        "tooltip": { "mode": "multi", "sort": "desc" },
+        "xField": "location_label",
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  location_id || ' (' || zone_id || ')' AS location_label,\n  critical_alerts::bigint AS critical_alerts,\n  warning_alerts::bigint AS warning_alerts\nFROM dw.v_top_violating_locations_7d\nLIMIT 10;",
+          "refId": "A"
+        }
+      ],
+      "title": "Top Violating Locations (7 Days)",
+      "type": "barchart"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Complete 7-day Location ranking with alert counts, cold-chain alerts, and total violation minutes.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 23 },
+      "id": 15,
+      "options": {
+        "cellHeight": "sm",
+        "footer": { "countRows": false, "fields": "", "reducer": ["sum"], "show": false },
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  zone_id,\n  zone_name,\n  location_id,\n  location_name,\n  location_type,\n  total_alerts::bigint AS total_alerts,\n  critical_alerts::bigint AS critical_alerts,\n  warning_alerts::bigint AS warning_alerts,\n  cold_chain_alerts::bigint AS cold_chain_alerts,\n  total_alert_minutes::float8 AS total_alert_minutes\nFROM dw.v_top_violating_locations_7d;",
+          "refId": "A"
+        }
+      ],
+      "title": "Location Violation Ranking & Duration (7 Days)",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Hourly WIB violation distribution (00:00-23:00 WIB) showing peak operational violation hours and HospitalShift tags (Pagi/Siang/Malam).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 85, "gradientMode": "none", "lineWidth": 1 },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] },
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "critical_alerts" },
+            "properties": [
+              { "id": "displayName", "value": "CRITICAL" },
+              { "id": "color", "value": { "fixedColor": "red", "mode": "fixed" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "warning_alerts" },
+            "properties": [
+              { "id": "displayName", "value": "WARNING" },
+              { "id": "color", "value": { "fixedColor": "orange", "mode": "fixed" } }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 31 },
+      "id": 16,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.75,
+        "groupWidth": 0.7,
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "normal",
+        "tooltip": { "mode": "multi", "sort": "desc" },
+        "xField": "hour_wib_shift",
+        "xTickLabelRotation": -45
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH anchor AS (\n  SELECT COALESCE(MAX(date_wib), (NOW() AT TIME ZONE 'Asia/Jakarta')::date) AS max_date_wib\n  FROM dw.dim_time\n),\nhours AS (\n  SELECT DISTINCT\n    t.hour_wib,\n    t.hospital_shift\n  FROM dw.dim_time t\n  CROSS JOIN anchor a\n  WHERE t.date_wib >= a.max_date_wib - INTERVAL '6 days'\n),\nalerts_by_hour AS (\n  SELECT\n    t.hour_wib,\n    COUNT(*) FILTER (WHERE fa.severity = 'CRITICAL') AS critical_alerts,\n    COUNT(*) FILTER (WHERE fa.severity = 'WARNING') AS warning_alerts\n  FROM dw.fact_alert fa\n  JOIN dw.dim_time t ON t.time_key = fa.time_key\n  CROSS JOIN anchor a\n  WHERE fa.date_wib >= a.max_date_wib - INTERVAL '6 days'\n  GROUP BY t.hour_wib\n)\nSELECT\n  LPAD(h.hour_wib::text, 2, '0') || ':00 (' || LEFT(h.hospital_shift, 1) || ')' AS hour_wib_shift,\n  COALESCE(a.critical_alerts, 0)::bigint AS critical_alerts,\n  COALESCE(a.warning_alerts, 0)::bigint AS warning_alerts\nFROM hours h\nLEFT JOIN alerts_by_hour a ON a.hour_wib = h.hour_wib\nORDER BY h.hour_wib ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "Violations by Hour WIB & HospitalShift (7 Days)",
+      "type": "barchart"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Top peak violation hours (WIB) and HospitalShift ranked descending by alert count over 7 days.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 4, "x": 8, "y": 31 },
+      "id": 26,
+      "options": {
+        "cellHeight": "sm",
+        "footer": { "countRows": false, "fields": "", "reducer": ["sum"], "show": false },
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  LPAD(hour_wib::text, 2, '0') || ':00' AS hour_wib,\n  hospital_shift,\n  total_alerts::bigint AS total_alerts,\n  critical_alerts::bigint AS critical_alerts,\n  warning_alerts::bigint AS warning_alerts,\n  avg_duration_minutes::float8 AS avg_duration_min\nFROM dw.v_violations_by_hour_shift_7d\nLIMIT 10;",
+          "refId": "A"
+        }
+      ],
+      "title": "Peak Violation Hours Ranking (7 Days)",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "7-day OperationalAlert distribution across all 4 HospitalZones (ZONE-ICU, ZONE-OK, ZONE-PHARM, ZONE-LAB).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 85, "gradientMode": "none", "lineWidth": 1 },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] },
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "critical_alerts" },
+            "properties": [
+              { "id": "displayName", "value": "CRITICAL" },
+              { "id": "color", "value": { "fixedColor": "red", "mode": "fixed" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "warning_alerts" },
+            "properties": [
+              { "id": "displayName", "value": "WARNING" },
+              { "id": "color", "value": { "fixedColor": "orange", "mode": "fixed" } }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 31 },
+      "id": 17,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.7,
+        "groupWidth": 0.7,
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "orientation": "vertical",
+        "showValue": "auto",
+        "stacking": "normal",
+        "tooltip": { "mode": "multi", "sort": "desc" },
+        "xField": "zone_id",
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH zones AS (\n  SELECT DISTINCT zone_id\n  FROM dw.dim_location\n)\nSELECT\n  z.zone_id,\n  COALESCE(SUM(v.critical_alerts), 0)::bigint AS critical_alerts,\n  COALESCE(SUM(v.warning_alerts), 0)::bigint AS warning_alerts\nFROM zones z\nLEFT JOIN dw.v_top_violating_locations_7d v ON v.zone_id = z.zone_id\nGROUP BY z.zone_id\nORDER BY (COALESCE(SUM(v.critical_alerts), 0) + COALESCE(SUM(v.warning_alerts), 0)) DESC, z.zone_id ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "Violations by HospitalZone (7 Days)",
+      "type": "barchart"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "7-day violation distribution by HospitalShift WIB: Pagi (07:00-13:59), Siang (14:00-20:59), Malam (21:00-06:59).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 85, "gradientMode": "none", "lineWidth": 1 },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] },
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "critical_alerts" },
+            "properties": [
+              { "id": "displayName", "value": "CRITICAL" },
+              { "id": "color", "value": { "fixedColor": "red", "mode": "fixed" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "warning_alerts" },
+            "properties": [
+              { "id": "displayName", "value": "WARNING" },
+              { "id": "color", "value": { "fixedColor": "orange", "mode": "fixed" } }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 31 },
+      "id": 18,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.7,
+        "groupWidth": 0.7,
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "orientation": "vertical",
+        "showValue": "auto",
+        "stacking": "normal",
+        "tooltip": { "mode": "multi", "sort": "desc" },
+        "xField": "hospital_shift",
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH shifts(hospital_shift, sort_order) AS (\n  VALUES ('Pagi', 1), ('Siang', 2), ('Malam', 3)\n)\nSELECT\n  s.hospital_shift,\n  COALESCE(SUM(v.critical_alerts), 0)::bigint AS critical_alerts,\n  COALESCE(SUM(v.warning_alerts), 0)::bigint AS warning_alerts\nFROM shifts s\nLEFT JOIN dw.v_violations_by_hour_shift_7d v ON v.hospital_shift = s.hospital_shift\nGROUP BY s.hospital_shift, s.sort_order\nORDER BY s.sort_order ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "Violations by HospitalShift (Pagi, Siang, Malam)",
+      "type": "barchart"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Breakdown of ColdChainExcursion by ExcursionCause (UPS_POWER_EVENT, DOOR_LEFT_OPEN, COOLING_DRIFT) across HospitalZones over 7 days.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 85, "gradientMode": "none", "lineWidth": 1 },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] },
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "UPS_POWER_EVENT" },
+            "properties": [
+              { "id": "color", "value": { "fixedColor": "purple", "mode": "fixed" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "DOOR_LEFT_OPEN" },
+            "properties": [
+              { "id": "color", "value": { "fixedColor": "orange", "mode": "fixed" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "COOLING_DRIFT" },
+            "properties": [
+              { "id": "color", "value": { "fixedColor": "blue", "mode": "fixed" } }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 10, "x": 0, "y": 39 },
+      "id": 19,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.65,
+        "groupWidth": 0.7,
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "orientation": "vertical",
+        "showValue": "auto",
+        "stacking": "normal",
+        "tooltip": { "mode": "multi", "sort": "desc" },
+        "xField": "zone_id",
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  zone_id,\n  ups_power_event_excursions::bigint AS \"UPS_POWER_EVENT\",\n  door_left_open_excursions::bigint AS \"DOOR_LEFT_OPEN\",\n  cooling_drift_excursions::bigint AS \"COOLING_DRIFT\"\nFROM dw.v_ups_cold_chain_correlation_7d\nORDER BY total_excursions DESC, zone_id ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "ColdChainExcursion by ExcursionCause & HospitalZone (7 Days)",
+      "type": "barchart"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Cross-device correlation between UpsUnit on-battery events and MedicineFridge ColdChainExcursion counts per HospitalZone.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "ups_attributed_excursion_pct" },
+            "properties": [
+              { "id": "displayName", "value": "UPS Attributed (%)" },
+              { "id": "unit", "value": "percent" },
+              { "id": "decimals", "value": 2 }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "avg_compliance_rate_pct" },
+            "properties": [
+              { "id": "displayName", "value": "Avg ComplianceRate (%)" },
+              { "id": "unit", "value": "percent" },
+              { "id": "decimals", "value": 2 }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 14, "x": 10, "y": 39 },
+      "id": 20,
+      "options": {
+        "cellHeight": "sm",
+        "footer": { "countRows": false, "fields": "", "reducer": ["sum"], "show": false },
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  zone_id,\n  ups_on_battery_readings::bigint AS ups_on_battery_readings,\n  ups_on_battery_hours::bigint AS ups_on_battery_hours,\n  total_excursions::bigint AS total_excursions,\n  ups_power_event_excursions::bigint AS ups_power_event_excursions,\n  door_left_open_excursions::bigint AS door_left_open_excursions,\n  cooling_drift_excursions::bigint AS cooling_drift_excursions,\n  ups_attributed_excursion_pct::float8 AS ups_attributed_excursion_pct,\n  avg_compliance_rate_pct::float8 AS avg_compliance_rate_pct\nFROM dw.v_ups_cold_chain_correlation_7d;",
+          "refId": "A"
+        }
+      ],
+      "title": "UpsUnit & ColdChainExcursion Correlation by HospitalZone (7 Days)",
+      "type": "table"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 47 },
+      "id": 21,
+      "panels": [],
+      "title": "Data Quality Audit: Injected vs Caught & QuarantinedReading (7 Days)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Side-by-side comparison of manifest ground-truth Injected vs pipeline Caught counts for each of the 4 DataQualityAnomaly types.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 85, "gradientMode": "none", "lineWidth": 1 },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] },
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "injected_count" },
+            "properties": [
+              { "id": "displayName", "value": "Injected (Manifest)" },
+              { "id": "color", "value": { "fixedColor": "blue", "mode": "fixed" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "caught_count" },
+            "properties": [
+              { "id": "displayName", "value": "Caught (4-Stage DQ)" },
+              { "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 10, "x": 0, "y": 48 },
+      "id": 22,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.7,
+        "groupWidth": 0.7,
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "orientation": "vertical",
+        "showValue": "auto",
+        "stacking": "none",
+        "tooltip": { "mode": "multi", "sort": "desc" },
+        "xField": "anomaly_type",
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH anomaly_types(anomaly_type, sort_order) AS (\n  VALUES\n    ('null_value', 1),\n    ('out_of_range', 2),\n    ('duplicate', 3),\n    ('inconsistent_format', 4)\n)\nSELECT\n  a.anomaly_type,\n  COALESCE(v.total_injected, 0)::bigint AS injected_count,\n  COALESCE(v.total_caught, 0)::bigint AS caught_count\nFROM anomaly_types a\nLEFT JOIN dw.v_dq_reconciliation_7d v ON v.anomaly_type = a.anomaly_type\nORDER BY a.sort_order ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "DataQualityAnomaly: Injected vs Caught (7 Days)",
+      "type": "barchart"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "7-day reconciliation table showing Injected, Caught, QuarantinedReading, Normalized, Deduplicated, and Detection Rate (%) per DataQualityAnomaly type.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "anomaly_type" },
+            "properties": [{ "id": "displayName", "value": "DataQualityAnomaly" }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "total_injected" },
+            "properties": [{ "id": "displayName", "value": "Injected" }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "total_caught" },
+            "properties": [{ "id": "displayName", "value": "Caught" }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "total_quarantined" },
+            "properties": [{ "id": "displayName", "value": "QuarantinedReading" }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "total_normalized" },
+            "properties": [{ "id": "displayName", "value": "Normalized" }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "total_deduplicated" },
+            "properties": [{ "id": "displayName", "value": "Deduplicated" }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "detection_rate_pct" },
+            "properties": [
+              { "id": "displayName", "value": "Detection Rate (%)" },
+              { "id": "unit", "value": "percent" },
+              { "id": "decimals", "value": 2 },
+              { "id": "custom.cellOptions", "value": { "mode": "basic", "type": "color-background" } },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    { "color": "red", "value": null },
+                    { "color": "orange", "value": 95 },
+                    { "color": "green", "value": 99.9 }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 14, "x": 10, "y": 48 },
+      "id": 23,
+      "options": {
+        "cellHeight": "sm",
+        "footer": { "countRows": false, "fields": "", "reducer": ["sum"], "show": false },
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH anomaly_types(anomaly_type, sort_order) AS (\n  VALUES\n    ('null_value', 1),\n    ('out_of_range', 2),\n    ('duplicate', 3),\n    ('inconsistent_format', 4)\n)\nSELECT\n  a.anomaly_type,\n  COALESCE(v.total_injected, 0)::bigint AS total_injected,\n  COALESCE(v.total_caught, 0)::bigint AS total_caught,\n  COALESCE(v.total_quarantined, 0)::bigint AS total_quarantined,\n  COALESCE(v.total_normalized, 0)::bigint AS total_normalized,\n  COALESCE(v.total_deduplicated, 0)::bigint AS total_deduplicated,\n  COALESCE(v.detection_rate_pct, 0)::float8 AS detection_rate_pct\nFROM anomaly_types a\nLEFT JOIN dw.v_dq_reconciliation_7d v ON v.anomaly_type = a.anomaly_type\nORDER BY a.sort_order ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "Data Quality Reconciliation by DataQualityAnomaly Type (7 Days)",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Hourly Injected vs Caught DataQualityAnomaly counts over the 7-day window (updates immediately on Airflow @hourly or manual DAG trigger).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "Anomaly Count",
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 56 },
+      "id": 24,
+      "options": {
+        "legend": { "calcs": ["sum", "lastNotNull"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH anchor AS (\n  SELECT COALESCE(MAX(date_wib), (NOW() AT TIME ZONE 'Asia/Jakarta')::date) AS max_date_wib\n  FROM dw.dim_time\n)\nSELECT\n  t.hour_start_utc AS \"time\",\n  'Injected' AS \"metric\",\n  SUM(fdr.injected_count)::float8 AS \"value\"\nFROM dw.fact_dq_report fdr\nJOIN dw.dim_time t ON t.time_key = fdr.time_key\nCROSS JOIN anchor a\nWHERE t.date_wib >= a.max_date_wib - INTERVAL '6 days'\nGROUP BY t.hour_start_utc\nUNION ALL\nSELECT\n  t.hour_start_utc AS \"time\",\n  'Caught' AS \"metric\",\n  SUM(fdr.caught_count)::float8 AS \"value\"\nFROM dw.fact_dq_report fdr\nJOIN dw.dim_time t ON t.time_key = fdr.time_key\nCROSS JOIN anchor a\nWHERE t.date_wib >= a.max_date_wib - INTERVAL '6 days'\nGROUP BY t.hour_start_utc\nORDER BY 1 ASC, 2 ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "Hourly Data Quality: Injected vs Caught Trend (7 Days)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+      "description": "Latest 50 QuarantinedReading audit records (null_value & out_of_range) with rejection reason and raw TelemetryReading JSON.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "anomaly_type" },
+            "properties": [
+              { "id": "custom.cellOptions", "value": { "mode": "basic", "type": "color-background" } },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "null_value": { "color": "orange", "index": 0 },
+                      "out_of_range": { "color": "red", "index": 1 }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 56 },
+      "id": 25,
+      "options": {
+        "cellHeight": "sm",
+        "footer": { "countRows": false, "fields": "", "reducer": ["sum"], "show": false },
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "hospital_dw_pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  quarantined_at,\n  event_ts,\n  device_id,\n  device_type,\n  location_id,\n  anomaly_type,\n  quarantine_detail,\n  raw_payload::text AS raw_payload,\n  source_pipeline\nFROM dw.dq_quarantine\nORDER BY quarantined_at DESC, quarantine_key DESC\nLIMIT 50;",
+          "refId": "A"
+        }
+      ],
+      "title": "Recent QuarantinedReading Audit Log (Latest 50)",
+      "type": "table"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["pid-d-1b", "hospital", "historical", "7-days", "cold-chain", "data-quality"],
+  "templating": { "list": [] },
+  "time": { "from": "now-7d", "to": "now" },
+  "timepicker": {},
+  "timezone": "Asia/Jakarta",
+  "title": "02 - Historical Analytics (7 Days) & Data Quality",
+  "uid": "pid-d-1b-historical-dq",
+  "version": 1,
+  "weekStart": ""
+}

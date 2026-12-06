@@ -1,0 +1,22 @@
+apiVersion: 1
+
+datasources:
+  - name: hospital_dw
+    uid: hospital_dw_pg
+    type: postgres
+    access: proxy
+    orgId: 1
+    url: ${POSTGRES_HOST}:${POSTGRES_PORT}
+    user: ${DW_DB_USER}
+    isDefault: true
+    editable: false
+    jsonData:
+      database: ${DW_DB_NAME}
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: false
+      maxOpenConns: 10
+      maxIdleConns: 5
+      connMaxLifetime: 14400
+    secureJsonData:
+      password: ${DW_DB_PASSWORD}
