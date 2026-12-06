@@ -4,13 +4,13 @@
 |---|---|
 | **Nama Lengkap** | Stefanus Evan Anggawardhana |
 | **NIM** | `245150307111039` |
-| **Kelompok / Topik** | PID-D-1B — Topik 1 Varian B (Rumah Sakit) |
+| **Kelompok / Topik** | PID-D-06 — Topik 1 Varian B (Rumah Sakit) |
 
 ---
 
 ## 1. Kontribusi Komponen
 
-Pada proyek akhir kelompok PID-D-1B, saya menangani komponen inti pemrosesan data dan orkestrasi infrastruktur:
+Pada proyek akhir kelompok PID-D-06, saya menangani komponen inti pemrosesan data dan orkestrasi infrastruktur:
 
 1. **Simulator, Backfill Deterministik, Injeksi Anomali, & Demo *Pre-Aged* (`src/simulator/`):**
    - Membangun `HospitalTelemetryGenerator` (`telemetry.py`) untuk 20 perangkat dengan pola operasional realistis per **HospitalZone** (ICU 24/7 dengan puncak pergantian **HospitalShift**, OK jam kerja 07:00–16:00, Farmasi siklus pintu terbuka `FRG-PHARM-02` di jam distribusi, dan lonjakan beban sore `UPS-LAB-01` yang memicu kenaikan suhu `FRG-LAB-01`).

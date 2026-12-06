@@ -4,13 +4,13 @@
 |---|---|
 | **Nama Lengkap** | Joab Suliyan Purba |
 | **NIM** | `225150307111061` |
-| **Kelompok / Topik** | PID-D-1B — Topik 1 Varian B (Rumah Sakit) |
+| **Kelompok / Topik** | PID-D-06 — Topik 1 Varian B (Rumah Sakit) |
 
 ---
 
 ## 1. Kontribusi Komponen
 
-Pada proyek akhir kelompok PID-D-1B, saya bertanggung jawab atas perancangan dan implementasi lapisan **master data MySQL**, **inisialisasi & indeks arsip mentah MongoDB**, serta **view dan kueri analitik 7 hari di Data Warehouse PostgreSQL**:
+Pada proyek akhir kelompok PID-D-06, saya bertanggung jawab atas perancangan dan implementasi lapisan **master data MySQL**, **inisialisasi & indeks arsip mentah MongoDB**, serta **view dan kueri analitik 7 hari di Data Warehouse PostgreSQL**:
 
 1. **Skema & Seed Master Data MySQL (`src/sql/mysql/01_schema.sql` dan `src/sql/mysql/02_seed.sql`):**
    - Merancang 5 tabel relasional pada database `hospital_master`: `hospital_zones`, `locations`, `devices`, `device_thresholds`, dan `operational_alert_rules`.
