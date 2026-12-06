@@ -1,0 +1,33 @@
+FROM apache/airflow:2.10.4-python3.12
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app
+
+USER root
+WORKDIR /app
+
+COPY requirements/airflow.txt /app/requirements/airflow.txt
+COPY src/__init__.py /app/src/__init__.py
+COPY src/etl /app/src/etl
+COPY src/simulator /app/src/simulator
+COPY src/streaming/__init__.py /app/src/streaming/__init__.py
+COPY src/streaming/master_data.py /app/src/streaming/master_data.py
+COPY src/airflow /app/src/airflow
+
+RUN sed -i 's/\r$//' /app/src/airflow/entrypoint.sh \
+    && chmod +x /app/src/airflow/entrypoint.sh \
+    && chown -R airflow:root /app /opt/airflow
+
+USER airflow
+RUN pip uninstall -y \
+      apache-airflow-providers-amazon \
+      apache-airflow-providers-cncf-kubernetes \
+      apache-airflow-providers-elasticsearch \
+      apache-airflow-providers-google \
+      apache-airflow-providers-microsoft-azure \
+      apache-airflow-providers-openlineage \
+      apache-airflow-providers-snowflake \
+    && pip install --no-cache-dir -r /app/requirements/airflow.txt
+
+ENTRYPOINT ["/app/src/airflow/entrypoint.sh"]

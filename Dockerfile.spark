@@ -1,0 +1,31 @@
+FROM python:3.11-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    SPARK_JARS_DIR=/opt/spark-jars
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openjdk-17-jre-headless curl procps \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p /opt/spark-jars /tmp/spark-checkpoints \
+    && curl -fsSL -o /opt/spark-jars/spark-sql-kafka-0-10_2.12-3.5.3.jar \
+       https://repo1.maven.org/maven2/org/apache/spark/spark-sql-kafka-0-10_2.12/3.5.3/spark-sql-kafka-0-10_2.12-3.5.3.jar \
+    && curl -fsSL -o /opt/spark-jars/spark-token-provider-kafka-0-10_2.12-3.5.3.jar \
+       https://repo1.maven.org/maven2/org/apache/spark/spark-token-provider-kafka-0-10_2.12/3.5.3/spark-token-provider-kafka-0-10_2.12-3.5.3.jar \
+    && curl -fsSL -o /opt/spark-jars/kafka-clients-3.5.1.jar \
+       https://repo1.maven.org/maven2/org/apache/kafka/kafka-clients/3.5.1/kafka-clients-3.5.1.jar \
+    && curl -fsSL -o /opt/spark-jars/commons-pool2-2.11.1.jar \
+       https://repo1.maven.org/maven2/org/apache/commons/commons-pool2/2.11.1/commons-pool2-2.11.1.jar
+
+WORKDIR /app
+
+COPY requirements/spark.txt /app/requirements/spark.txt
+RUN pip install --no-cache-dir -r /app/requirements/spark.txt
+
+COPY src/__init__.py /app/src/__init__.py
+COPY src/etl /app/src/etl
+COPY src/simulator/__init__.py /app/src/simulator/__init__.py
+COPY src/simulator/catalog_loader.py /app/src/simulator/catalog_loader.py
+COPY src/streaming /app/src/streaming

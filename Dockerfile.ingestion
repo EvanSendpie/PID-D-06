@@ -1,0 +1,16 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app
+
+WORKDIR /app
+
+COPY requirements/ingestion.txt /app/requirements/ingestion.txt
+RUN pip install --no-cache-dir -r /app/requirements/ingestion.txt
+
+COPY src/__init__.py /app/src/__init__.py
+COPY src/etl /app/src/etl
+COPY src/simulator /app/src/simulator
+COPY src/bridge /app/src/bridge
+COPY src/mongo /app/src/mongo
