@@ -55,27 +55,32 @@ flowchart LR
 
 ## Struktur Repositori
 
+Struktur repositori disusun mengikuti format pengumpulan proyek akhir:
+
 ```text
-.
-├── .env.example              # Template variabel lingkungan & kredensial lokal
-├── docker-compose.yml        # Orkestrasi seluruh layanan (11 aktif + 2 one-shot)
-├── Dockerfile.*              # Image build untuk ingestion, spark, etl, dan airflow
-├── README.md                 # Panduan menjalankan sistem dari nol
-├── laporan.md                # Laporan akhir lengkap
-├── slides.pdf                # Dek presentasi
+PID-D-1B/
+├── docker-compose.yml        # Sistem berjalan dengan `docker compose up -d --build`
+├── README.md                 # Langkah menjalankan sistem dari nol
+├── laporan.md                # Arsitektur, skema, temuan data quality, dan analisis
+├── slides.pdf                # Dek presentasi proyek akhir
 ├── video-demo.link           # Tautan video demo (maksimal 5 menit)
-├── refleksi/                 # Refleksi individu per anggota kelompok
-├── requirements/             # Daftar dependensi Python per layanan & pengujian
-├── src/
-│   ├── airflow/              # DAG hospital_batch_etl_dag (@hourly)
-│   ├── bridge/               # Bridge MQTT -> Kafka
-│   ├── etl/                  # Paket ETL Pandas & audit Data Quality bersama
-│   ├── grafana/              # Provisioning datasource & 2 dashboard JSON
-│   ├── mongo/                # Consumer mandiri mongo-sink & inisialisasi TTL
-│   ├── mosquitto/            # Konfigurasi broker MQTT
+├── refleksi/                 # Satu berkas per anggota: NIM_Nama.md
+│   ├── 225150307111061_Joab_Suliyan_Purba.md
+│   ├── 245150300111043_Mochammad_Salman_Al_Farizy.md
+│   └── 245150307111039_Stefanus_Evan_Anggawardhana.md
+├── src/                      # Kode sumber seluruh komponen pipeline
 │   ├── simulator/            # Simulator 20 perangkat + injeksi DQ + backfill 7 hari
+│   ├── bridge/               # Bridge MQTT -> Kafka
+│   ├── streaming/            # Aplikasi Spark Structured Streaming
+│   ├── mongo/                # Consumer mandiri mongo-sink & inisialisasi TTL
 │   ├── sql/                  # Skema DDL & seed master data MySQL/PostgreSQL
-│   └── streaming/            # Aplikasi Spark Structured Streaming
+│   ├── etl/                  # Paket ETL Pandas & audit Data Quality bersama
+│   ├── airflow/              # DAG hospital_batch_etl_dag (@hourly)
+│   ├── grafana/              # Provisioning datasource & 2 dashboard JSON
+│   └── mosquitto/            # Konfigurasi broker MQTT
+├── .env.example              # Template variabel lingkungan & kredensial lokal
+├── Dockerfile.*              # Image build untuk ingestion, spark, etl, dan airflow
+├── requirements/             # Daftar dependensi Python per layanan & pengujian
 └── tests/                    # Suite pengujian otomatis pytest (Seam 1 & Seam 2)
 ```
 
