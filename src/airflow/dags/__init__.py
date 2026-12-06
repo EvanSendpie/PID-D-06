@@ -1,1 +1,1 @@
-"""Airflow DAG definitions for PID-D-1B Hospital Batch ETL."""
+"""Airflow DAG definitions for PID-D-06 Hospital Batch ETL."""

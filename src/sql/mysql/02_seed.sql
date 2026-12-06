@@ -1,5 +1,5 @@
 -- ==============================================================================
--- PID-D-1B: Hospital Energy & Cold-Chain Monitoring
+-- PID-D-06: Hospital Energy & Cold-Chain Monitoring
 -- MySQL Master Data Seed (4 HospitalZones, 20 Locations, 20 Devices, Thresholds)
 -- Idempotent seed script safe to re-run without duplicating rows.
 -- ==============================================================================

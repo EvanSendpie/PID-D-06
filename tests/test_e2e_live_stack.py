@@ -727,12 +727,12 @@ def test_06_grafana_healthy_with_both_provisioned_dashboards_and_queries(stack_e
         password=grafana_pass,
     )
     by_uid = {item["uid"]: item for item in search_results}
-    assert "pid-d-1b-realtime" in by_uid
-    assert "pid-d-1b-historical-dq" in by_uid
-    assert by_uid["pid-d-1b-realtime"]["title"] == "01 - Real-Time Operations & Cold-Chain"
-    assert by_uid["pid-d-1b-historical-dq"]["title"] == "02 - Historical Analytics (7 Days) & Data Quality"
-    assert by_uid["pid-d-1b-realtime"]["folderTitle"] == "PID-D-1B Hospital"
-    assert by_uid["pid-d-1b-historical-dq"]["folderTitle"] == "PID-D-1B Hospital"
+    assert "pid-d-06-realtime" in by_uid
+    assert "pid-d-06-historical-dq" in by_uid
+    assert by_uid["pid-d-06-realtime"]["title"] == "01 - Real-Time Operations & Cold-Chain"
+    assert by_uid["pid-d-06-historical-dq"]["title"] == "02 - Historical Analytics (7 Days) & Data Quality"
+    assert by_uid["pid-d-06-realtime"]["folderTitle"] == "PID-D-06 Hospital"
+    assert by_uid["pid-d-06-historical-dq"]["folderTitle"] == "PID-D-06 Hospital"
 
     _, query_resp = _http_json(
         f"{base_url}/api/ds/query",

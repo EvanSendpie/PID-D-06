@@ -1,4 +1,4 @@
-# PID-D-1B: Hospital Energy & Cold-Chain Monitoring Pipeline
+# PID-D-06: Hospital Energy & Cold-Chain Monitoring Pipeline
 
 **Proyek Akhir Mata Kuliah Pengolahan dan Integrasi Data (PID)**  
 **Topik 1 — Smart Building Energy · Varian B (Rumah Sakit)**
@@ -7,7 +7,7 @@ Pipeline data *end-to-end* berbasis **Docker Compose** untuk pemantauan lingkung
 
 ---
 
-## Anggota Kelompok (PID-D-1B)
+## Anggota Kelompok (PID-D-06)
 
 | NIM | Nama Lengkap | Berkas Refleksi |
 |---|---|---|
@@ -49,7 +49,7 @@ flowchart LR
 - **Master Data & Warehouse:** `mysql` (4 zona, 20 lokasi/perangkat, ambang batas ganda: batas plausibilitas fisik & batas operasional normal), `postgres` (database terpisah `airflow` dan `hospital_dw` dengan schema `serving` untuk *real-time* dan `dw` untuk Star Schema).
 - **Stream & Batch ETL:** `spark-streaming` (`local[2]`, window 1m/15m terpisah per tipe perangkat, mesin status *cold-chain excursion*, housekeeping 24 jam), `init-backfill` (*one-shot* idempoten 7 hari deterministik `BACKFILL_SEED=42`), `airflow` (scheduler + webserver, DAG `hospital_batch_etl_dag` `@hourly` & *Manual Trigger* tengah jam).
 - **Tantangan Signature:** Deteksi *cold-chain excursion* bertingkat pada `MedicineFridge` berbasis durasi deviasi suhu (`WARNING` > 300 detik dan `CRITICAL` > 1800 detik) serta analisis korelasi antara kejadian gangguan daya / `UpsUnit` dan kenaikan suhu ruang/lemari obat.
-- **Visualisasi:** `grafana` (datasource PostgreSQL `hospital_dw` + 2 dashboard *auto-provisioned* di folder **PID-D-1B Hospital**).
+- **Visualisasi:** `grafana` (datasource PostgreSQL `hospital_dw` + 2 dashboard *auto-provisioned* di folder **PID-D-06 Hospital**).
 
 ---
 
@@ -58,7 +58,7 @@ flowchart LR
 Struktur repositori disusun mengikuti format pengumpulan proyek akhir:
 
 ```text
-PID-D-1B/
+PID-D-06/
 ├── docker-compose.yml        # Sistem berjalan dengan `docker compose up -d --build`
 ├── README.md                 # Langkah menjalankan sistem dari nol
 ├── laporan.md                # Arsitektur, skema, temuan data quality, dan analisis
@@ -162,7 +162,7 @@ Pastikan `kafka-init` dan `init-backfill` berstatus `Exited (0)`, sedangkan 11 l
 | **Mosquitto MQTT** | `localhost:1883` | `MOSQUITTO_HOST_PORT` | Tanpa autentikasi lokal |
 | **Kafka External** | `localhost:9094` | `KAFKA_HOST_PORT` | `PLAINTEXT` lokal |
 
-Di Grafana (`http://localhost:3000`), buka menu **Dashboards → PID-D-1B Hospital**:
+Di Grafana (`http://localhost:3000`), buka menu **Dashboards → PID-D-06 Hospital**:
 - **`01 - Real-Time Operations & Cold-Chain`** (*auto-refresh* 5 detik, sumber `serving`): menampilkan KPI 20 perangkat aktif, perangkat dalam alert, tabel `OperationalAlert` bebas duplikasi, dan grafik window 1m/15m terpisah untuk `MedicineFridge`, `CriticalRoom`, serta `UpsUnit`.
 - **`02 - Historical Analytics (7 Days) & Data Quality`** (sumber `dw`): menampilkan **ComplianceRate** harian per `MedicineFridge`, lokasi & jam pelanggaran terbanyak 7 hari, distribusi per `HospitalZone` & `HospitalShift` (`Pagi`, `Siang`, `Malam`), korelasi `UpsUnit`, dan audit *Injected vs Caught* untuk 4 jenis `DataQualityAnomaly`.
 
@@ -278,7 +278,7 @@ docker compose down -v
 
 ---
 
-## Berkas Pengumpulan Proyek Akhir (PID-D-1B)
+## Berkas Pengumpulan Proyek Akhir (PID-D-06)
 
 | Berkas | Keterangan |
 |---|---|

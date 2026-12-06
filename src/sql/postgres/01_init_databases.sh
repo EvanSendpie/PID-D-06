@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ==============================================================================
-# PID-D-1B: Hospital Energy & Cold-Chain Monitoring
+# PID-D-06: Hospital Energy & Cold-Chain Monitoring
 # PostgreSQL Multi-Database Initialization with Isolated Credentials:
 #   1. Airflow metadata database (AIRFLOW_DB_NAME / AIRFLOW_DB_USER)
 #   2. Data Warehouse & Real-Time Serving database (DW_DB_NAME / DW_DB_USER)

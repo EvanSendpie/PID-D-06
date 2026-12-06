@@ -74,7 +74,7 @@ with DAG(
     catchup=False,
     max_active_runs=1,
     is_paused_upon_creation=False,
-    tags=["pid-d-1b", "hospital", "etl", "cold-chain"],
+    tags=["pid-d-06", "hospital", "etl", "cold-chain"],
 ) as dag:
     sync_mysql_dimensions = PythonOperator(
         task_id="sync_mysql_dimensions",

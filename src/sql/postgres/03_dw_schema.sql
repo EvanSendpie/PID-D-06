@@ -1,5 +1,5 @@
 -- ==============================================================================
--- PID-D-1B: Hospital Energy & Cold-Chain Monitoring
+-- PID-D-06: Hospital Energy & Cold-Chain Monitoring
 -- PostgreSQL Star Schema (`dw`) & Quarantine Audit in database `hospital_dw`
 -- Populated idempotently via UPSERT by shared `src/etl/` (init-backfill & Airflow).
 -- ==============================================================================

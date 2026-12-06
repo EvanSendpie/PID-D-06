@@ -1,1 +1,1 @@
-"""PID-D-1B Hospital Energy & Cold-Chain Monitoring source package."""
+"""PID-D-06 Hospital Energy & Cold-Chain Monitoring source package."""

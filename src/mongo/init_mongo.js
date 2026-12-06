@@ -1,5 +1,5 @@
 // ==============================================================================
-// PID-D-1B: Hospital Energy & Cold-Chain Monitoring
+// PID-D-06: Hospital Energy & Cold-Chain Monitoring
 // Idempotent MongoDB Initialization Script
 //
 // Executed automatically on first container startup via /docker-entrypoint-initdb.d/

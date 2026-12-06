@@ -1,5 +1,5 @@
 -- ==============================================================================
--- PID-D-1B: Hospital Energy & Cold-Chain Monitoring
+-- PID-D-06: Hospital Energy & Cold-Chain Monitoring
 -- PostgreSQL Real-Time Serving Schema (`serving`) in database `hospital_dw`
 -- Written by Spark Structured Streaming via foreachBatch UPSERT; read by Grafana.
 -- ==============================================================================

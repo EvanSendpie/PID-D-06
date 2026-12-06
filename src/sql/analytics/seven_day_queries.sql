@@ -1,5 +1,5 @@
 -- ==============================================================================
--- PID-D-1B: Hospital Energy & Cold-Chain Monitoring
+-- PID-D-06: Hospital Energy & Cold-Chain Monitoring
 -- 7-Day Analytical SQL Query Collection (`hospital_dw`, schema `dw`)
 -- ==============================================================================
 

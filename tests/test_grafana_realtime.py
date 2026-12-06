@@ -109,14 +109,14 @@ def test_grafana_compose_service_env_and_provisioning_files() -> None:
     assert ":-" not in ds_text
 
     dash_prov_text = DASHBOARD_PROVISIONING_PATH.read_text(encoding="utf-8")
-    assert "folder: PID-D-1B Hospital" in dash_prov_text or 'folder: "PID-D-1B Hospital"' in dash_prov_text
+    assert "folder: PID-D-06 Hospital" in dash_prov_text or 'folder: "PID-D-06 Hospital"' in dash_prov_text
     assert "path: /etc/grafana/dashboards" in dash_prov_text
 
 
 def test_realtime_dashboard_metadata_kpis_and_active_alerts_table() -> None:
     dash = _load_realtime_dashboard()
     assert dash["title"] == "01 - Real-Time Operations & Cold-Chain"
-    assert dash["uid"] == "pid-d-1b-realtime"
+    assert dash["uid"] == "pid-d-06-realtime"
     assert dash["refresh"] == "5s"
     assert dash["timezone"] == "Asia/Jakarta"
 

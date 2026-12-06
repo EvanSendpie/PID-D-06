@@ -63,12 +63,12 @@ def _parse_dw_tables_and_views() -> tuple[dict[str, set[str]], set[str]]:
 
 def test_historical_dashboard_provisioning_metadata_and_dw_isolation() -> None:
     dash_prov_text = DASHBOARD_PROVISIONING_PATH.read_text(encoding="utf-8")
-    assert "PID-D-1B Hospital" in dash_prov_text
+    assert "PID-D-06 Hospital" in dash_prov_text
     assert "/etc/grafana/dashboards" in dash_prov_text
 
     dash = _load_historical_dashboard()
     assert dash["title"] == "02 - Historical Analytics (7 Days) & Data Quality"
-    assert dash["uid"] == "pid-d-1b-historical-dq"
+    assert dash["uid"] == "pid-d-06-historical-dq"
     assert dash["timezone"] == "Asia/Jakarta"
     assert dash["time"] == {"from": "now-7d", "to": "now"}
     assert dash["refresh"] in {"15s", "30s", "1m"}

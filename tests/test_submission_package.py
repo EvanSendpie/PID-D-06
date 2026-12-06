@@ -132,7 +132,7 @@ def test_laporan_contains_all_mandatory_sections_and_deterministic_numbers() -> 
 def test_slides_pdf_and_demo_materials_cover_full_end_to_end_flow() -> None:
     assert SLIDES_HTML_PATH.exists(), "docs/slides.html must exist"
     slides_html = SLIDES_HTML_PATH.read_text(encoding="utf-8")
-    assert "PID-D-1B" in slides_html
+    assert "PID-D-06" in slides_html
     for _filename, name, _nim, _branch in TEAM_MEMBERS:
         assert name in slides_html, f"docs/slides.html missing '{name}'"
     for token in KEY_7D_METRICS:

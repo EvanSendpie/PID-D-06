@@ -15,7 +15,7 @@
       }
     ]
   },
-  "description": "PID-D-1B 7-Day Historical Analytics, Cold-Chain ComplianceRate, Violation Patterns & Data Quality Audit Dashboard reading PostgreSQL `dw` Star Schema.",
+  "description": "PID-D-06 7-Day Historical Analytics, Cold-Chain ComplianceRate, Violation Patterns & Data Quality Audit Dashboard reading PostgreSQL `dw` Star Schema.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -1160,13 +1160,13 @@
   ],
   "refresh": "30s",
   "schemaVersion": 39,
-  "tags": ["pid-d-1b", "hospital", "historical", "7-days", "cold-chain", "data-quality"],
+  "tags": ["pid-d-06", "hospital", "historical", "7-days", "cold-chain", "data-quality"],
   "templating": { "list": [] },
   "time": { "from": "now-7d", "to": "now" },
   "timepicker": {},
   "timezone": "Asia/Jakarta",
   "title": "02 - Historical Analytics (7 Days) & Data Quality",
-  "uid": "pid-d-1b-historical-dq",
+  "uid": "pid-d-06-historical-dq",
   "version": 1,
   "weekStart": ""
 }

@@ -15,7 +15,7 @@
       }
     ]
   },
-  "description": "PID-D-1B Real-Time Hospital Energy & Cold-Chain Operations Dashboard reading PostgreSQL `serving` schema with 5s auto-refresh.",
+  "description": "PID-D-06 Real-Time Hospital Energy & Cold-Chain Operations Dashboard reading PostgreSQL `serving` schema with 5s auto-refresh.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -859,13 +859,13 @@
   ],
   "refresh": "5s",
   "schemaVersion": 39,
-  "tags": ["pid-d-1b", "hospital", "real-time", "cold-chain"],
+  "tags": ["pid-d-06", "hospital", "real-time", "cold-chain"],
   "templating": { "list": [] },
   "time": { "from": "now-1h", "to": "now" },
   "timepicker": {},
   "timezone": "Asia/Jakarta",
   "title": "01 - Real-Time Operations & Cold-Chain",
-  "uid": "pid-d-1b-realtime",
+  "uid": "pid-d-06-realtime",
   "version": 1,
   "weekStart": ""
 }

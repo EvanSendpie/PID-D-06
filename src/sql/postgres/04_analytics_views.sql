@@ -1,5 +1,5 @@
 -- ==============================================================================
--- PID-D-1B: Hospital Energy & Cold-Chain Monitoring
+-- PID-D-06: Hospital Energy & Cold-Chain Monitoring
 -- PostgreSQL 7-Day Analytical Views in `dw` schema (Joab / Shared DW Reporting)
 -- ==============================================================================
 

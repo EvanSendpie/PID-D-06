@@ -1,5 +1,5 @@
 -- ==============================================================================
--- PID-D-1B: Hospital Energy & Cold-Chain Monitoring
+-- PID-D-06: Hospital Energy & Cold-Chain Monitoring
 -- MySQL Master Data Schema (HospitalZone, Location, 20 Devices, Dual Thresholds)
 -- ==============================================================================
 

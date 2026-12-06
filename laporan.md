@@ -4,7 +4,7 @@
 
 | Atribut | Keterangan |
 |---|---|
-| **Kelompok** | **PID-D-1B** |
+| **Kelompok** | **PID-D-06** |
 | **Topik / Varian** | Topik 1 — Smart Building Energy · Varian B (Rumah Sakit) |
 | **Anggota 1** | **Joab Suliyan Purba** (`225150307111061`) |
 | **Anggota 2** | **Mochammad Salman Al Farizy** (`245150300111043`) |
@@ -14,7 +14,7 @@
 
 ## 1. Ringkasan Eksekutif
 
-Proyek akhir kelompok **PID-D-1B** mengimplementasikan pipeline data *end-to-end* lokal berbasis Docker Compose untuk memantau kondisi lingkungan **CriticalRoom** (ICU dan kamar operasi), kepatuhan suhu **MedicineFridge** (rantai dingin 2,0–8,0 °C), dan keandalan daya cadangan **UpsUnit** pada 4 **HospitalZone** rumah sakit (`ZONE-ICU`, `ZONE-OK`, `ZONE-PHARM`, `ZONE-LAB`). Seluruh 11 layanan aktif dan 2 layanan *one-shot* berjalan sepenuhnya lokal dalam satu perintah `docker compose up -d --build` dengan batas anggaran memori agregat `3.408 MiB` (`3,33 GiB`) dan pemakaian aktual sekitar `~2.315 MiB` (`~2,26 GiB`) RSS.
+Proyek akhir kelompok **PID-D-06** mengimplementasikan pipeline data *end-to-end* lokal berbasis Docker Compose untuk memantau kondisi lingkungan **CriticalRoom** (ICU dan kamar operasi), kepatuhan suhu **MedicineFridge** (rantai dingin 2,0–8,0 °C), dan keandalan daya cadangan **UpsUnit** pada 4 **HospitalZone** rumah sakit (`ZONE-ICU`, `ZONE-OK`, `ZONE-PHARM`, `ZONE-LAB`). Seluruh 11 layanan aktif dan 2 layanan *one-shot* berjalan sepenuhnya lokal dalam satu perintah `docker compose up -d --build` dengan batas anggaran memori agregat `3.408 MiB` (`3,33 GiB`) dan pemakaian aktual sekitar `~2.315 MiB` (`~2,26 GiB`) RSS.
 
 Pipeline menggabungkan seluruh komponen *core stack* mata kuliah PID: simulator Python 20 perangkat (~1 pembacaan/detik/perangkat pada mode live serta backfill 7 hari deterministik `BACKFILL_SEED=42` menghasilkan **201.600** dokumen mentah), broker MQTT Mosquitto, bridge MQTT→Kafka, Apache Kafka mode KRaft (tanpa Zookeeper), `mongo-sink` mandiri ke MongoDB (arsip mentah + koleksi manifest *ground-truth* terpisah dengan retensi TTL 14 hari), master data MySQL dengan ambang batas ganda (plausibilitas fisik vs operasional normal), Spark Structured Streaming (`local[2]`, window 1m/15m terpisah per `(Location, device_type)` dan mesin status **ColdChainExcursion** persisten), orkestrasi Apache Airflow `@hourly` + paket ETL Pandas bersama, Data Warehouse Star Schema (`dw`) dan real-time serving (`serving`) pada PostgreSQL, serta 2 dashboard Grafana *auto-provisioned*.
 
@@ -267,9 +267,9 @@ Seluruh temuan berikut diturunkan langsung dari view `dw.v_top_violating_locatio
 
 ## 8. Visualisasi Grafana, Reprodusibilitas, & Suite Pengujian Otomatis (Bonus)
 
-1. **Dashboard Grafana Auto-Provisioned (Folder `PID-D-1B Hospital`):**
-   - `01 - Real-Time Operations & Cold-Chain` (`pid-d-1b-realtime`, *auto-refresh* 5 detik): menampilkan 4 panel KPI (20 perangkat aktif, jumlah perangkat unik dalam alert, peringatan `WARNING`, peringatan `CRITICAL`), tabel `Active OperationalAlert` bebas duplikasi lengkap dengan `excursion_cause` dan durasi berjalan, serta grafik *timeseries* window 1 menit dan 15 menit terpisah untuk **MedicineFridge**, **CriticalRoom**, dan **UpsUnit**.
-   - `02 - Historical Analytics (7 Days) & Data Quality` (`pid-d-1b-historical-dq`, *refresh* 30 detik): menampilkan **ComplianceRate** 7 hari per **MedicineFridge**, ranking **Location** dan jam/**HospitalShift** pelanggaran terbanyak, korelasi `UpsUnit` vs **ColdChainExcursion**, perbandingan *Injected vs Caught* 4 jenis **DataQualityAnomaly**, serta log 50 **QuarantinedReading** terbaru.
+1. **Dashboard Grafana Auto-Provisioned (Folder `PID-D-06 Hospital`):**
+   - `01 - Real-Time Operations & Cold-Chain` (`pid-d-06-realtime`, *auto-refresh* 5 detik): menampilkan 4 panel KPI (20 perangkat aktif, jumlah perangkat unik dalam alert, peringatan `WARNING`, peringatan `CRITICAL`), tabel `Active OperationalAlert` bebas duplikasi lengkap dengan `excursion_cause` dan durasi berjalan, serta grafik *timeseries* window 1 menit dan 15 menit terpisah untuk **MedicineFridge**, **CriticalRoom**, dan **UpsUnit**.
+   - `02 - Historical Analytics (7 Days) & Data Quality` (`pid-d-06-historical-dq`, *refresh* 30 detik): menampilkan **ComplianceRate** 7 hari per **MedicineFridge**, ranking **Location** dan jam/**HospitalShift** pelanggaran terbanyak, korelasi `UpsUnit` vs **ColdChainExcursion**, perbandingan *Injected vs Caught* 4 jenis **DataQualityAnomaly**, serta log 50 **QuarantinedReading** terbaru.
 2. **Pengujian Otomatis (`pytest`, Fitur Bonus):**
    - **Seam 1 (Offline, Tanpa Kontainer):** menguji kontrak 4-tahap DQ, mesin status **ColdChainExcursion**, aturan `CriticalRoom`/`UpsUnit`, backfill & idempotensi Star Schema, struktur provisioning & SQL panel Grafana, kontrak Airflow DAG, anggaran memori, kebersihan repositori, serta kelengkapan paket pengumpulan. Eksekusi offline pada `.venv` lokal melewati seluruh 10 berkas uji yang tidak bergantung pada paket host opsional (`test_airflow_etl.py`, `test_backfill_etl.py`, `test_domain_engine.py`, `test_dq_engine.py`, `test_grafana_historical.py`, `test_grafana_realtime.py`, `test_reproducibility_contracts.py`, `test_stateful_alerts.py`, `test_streaming_serving.py`, dan `test_submission_package.py`) dengan hasil **`60 passed, 6 skipped, 1 deselected`** (6 *skipped* adalah tes Seam 2 live stack dan 1 *deselected* + `test_simulator_bridge.py` membutuhkan `pyyaml`/`confluent_kafka` yang terpasang di kontainer Docker).
    - **Seam 2 (Live Stack Smoke Test — `tests/test_e2e_live_stack.py`):** diverifikasi pada tiket 13 melalui *clean-boot* (`RUN_E2E_SMOKE=1 E2E_CLEAN_BOOT=1`) dengan hasil **`6 passed in 176.14s`**, membuktikan seluruh 11 layanan *healthy*, 2 job *one-shot* `Exited (0)`, backfill 7 hari + pertumbuhan live MongoDB, window `serving` 1m/15m, alert demo `FRG-PHARM-01` (`WARNING`) & `FRG-LAB-01` (`CRITICAL`) muncul `<= 60s` bebas duplikasi, *manual trigger* tengah jam Airflow `hospital_batch_etl_dag` berjalan idempoten, dan kedua dashboard Grafana sehat.
@@ -278,7 +278,7 @@ Seluruh temuan berikut diturunkan langsung dari view `dw.v_top_violating_locatio
 
 ## 9. Pernyataan Penggunaan AI Generatif
 
-Sesuai kebijakan mata kuliah PID mengenai transparansi penggunaan AI generatif, kelompok **PID-D-1B** menyatakan bahwa alat AI generatif (asisten pengkodean berbasis LLM di lingkungan Antigravity/IDE) digunakan sebagai **alat bantu kolaborasi teknis** pada bagian-bagian berikut:
+Sesuai kebijakan mata kuliah PID mengenai transparansi penggunaan AI generatif, kelompok **PID-D-06** menyatakan bahwa alat AI generatif (asisten pengkodean berbasis LLM di lingkungan Antigravity/IDE) digunakan sebagai **alat bantu kolaborasi teknis** pada bagian-bagian berikut:
 
 1. **Perancangan Arsitektur & Dokumentasi Keputusan:** Membantu menyusun dokumen spesifikasi teknis (`.scratch/hospital-cold-chain-pipeline/spec.md`), *Architecture Decision Records* (`docs/adr/0001`–`0009`), serta diagram Mermaid pada laporan ini.
 2. **Boilerplate Kode & Konfigurasi Infrastruktur:** Membantu menghasilkan kerangka kode Python (simulator, bridge MQTT→Kafka, `mongo-sink`, `src/streaming/`, `src/etl/`), konfigurasi `docker-compose.yml` (penyetelan batas memori dan *entrypoint* Airflow), struktur JSON dashboard Grafana, serta suite pengujian `pytest` (Seam 1 & Seam 2).
